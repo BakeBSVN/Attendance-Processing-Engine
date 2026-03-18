@@ -1,0 +1,145 @@
+
+You are a senior backend engineer improving an existing payroll processing system.
+The system processes attendance Excel files and generates payroll reports.
+A new real-world problem has been discovered.
+PROBLEM
+The attendance Excel file:
+
+"Bảng chấm công.xls"
+contains only:
+
+Employee name
+Date
+Timestamp
+It does NOT contain hourly wage information.
+However in real usage:
+
+Each employee has different hourly wage.
+Example:
+
+Nguyễn Văn A → 23,000 VND/hour
+Trần Văn B → 22,000 VND/hour
+Lê Văn C → 20,000 VND/hour
+Phạm Văn D → 18,000 VND/hour
+Therefore the current API design is wrong.
+Current API:
+
+POST /api/upload-attendance
+file
+hourly_rate
+This assumes one wage for all employees.
+This must be redesigned.
+REQUIRED SOLUTION
+The system must support hourly wage per employee.
+NEW WORKFLOW
+1️⃣ User uploads attendance Excel file
+
+POST /api/upload-attendance
+Backend parses file and extracts unique employee names.
+Example response:
+
+{
+  "employees": [
+    "Nguyễn Văn A",
+    "Trần Văn B",
+    "Lê Văn C"
+  ],
+  "attendance_file_id": "abc123"
+}
+2️⃣ Frontend asks user to input hourly wage per employee
+Example UI:
+
+Employee Name      Hourly Wage
+--------------------------------
+Nguyễn Văn A       [ 23000 ]
+Trần Văn B         [ 22000 ]
+Lê Văn C           [ 20000 ]
+User submits wages.
+3️⃣ Generate payroll
+
+POST /api/generate-payroll
+Request:
+
+{
+  "attendance_file_id": "abc123",
+  "hourly_rates": {
+    "Nguyễn Văn A": 23000,
+    "Trần Văn B": 22000,
+    "Lê Văn C": 20000
+  }
+}
+BACKEND CHANGES REQUIRED
+1 Update API design
+Replace:
+
+hourly_rate: float
+with:
+
+hourly_rates: dict[str, float]
+2 Update PayrollCalculator
+Current:
+
+calculate(shifts_by_employee, hourly_rate)
+Change to:
+
+calculate(shifts_by_employee, hourly_rates)
+Inside calculation:
+
+employee_rate = hourly_rates.get(employee)
+
+if employee_rate is None:
+    raise ValueError(f"Missing hourly rate for {employee}")
+Salary calculation:
+
+salary = hours_worked * employee_rate
+3 Update Excel output
+Column:
+
+Tiền công theo giờ
+Must show actual hourly rate of that employee.
+4 Validation
+Before payroll generation check:
+
+all employees have hourly wage
+If missing:
+Return error:
+
+Missing hourly rate for employees: [...]
+OPTIONAL (BEST PRACTICE)
+Store hourly wage history in database.
+Table:
+
+employee_wages
+Columns:
+
+employee_name
+hourly_rate
+effective_date
+This allows future payroll runs to automatically fill wages.
+But this is optional for MVP.
+FRONTEND REQUIREMENTS
+React UI must:
+1️⃣ Show employee list after upload
+2️⃣ Allow input hourly wage per employee
+3️⃣ Validate numeric input
+4️⃣ Send wages to backend when generating payroll
+ERROR HANDLING
+Backend must detect:
+
+missing hourly rate
+invalid wage
+negative wage
+Return clear JSON error messages.
+RESULT
+Final payroll system workflow:
+
+Upload attendance
+↓
+Extract employees
+↓
+User enters hourly wage
+↓
+Generate payroll
+↓
+Download Excel report
+This makes the system usable in real-world scenarios.
