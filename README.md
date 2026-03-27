@@ -34,12 +34,6 @@ docker compose up --build
 3. Generate payroll qua `POST /api/generate-payroll`.
 4. Download file qua `GET /download/{filename}`.
 
-## Luu y
-
-- Frontend dang dung `http://localhost:8000` trong `frontend/lib/api.ts`.
-- Backend validate thieu/sai `hourly_rates` va tra loi `400` ro rang.
-- Frontend co goi `GET /api/payroll-history`, hien backend chua co endpoint nay.
-
 ## Test
 
 ```bash
